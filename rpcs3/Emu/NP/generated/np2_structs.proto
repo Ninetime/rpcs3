@@ -68,6 +68,7 @@ message UserInfo {
   string npId = 1;
   string onlineName = 2;
   string avatarUrl = 3;
+  uint32 platformType = 4; // SceNpPlatformType, 0 if unknown
 }
 
 message RoomMemberDataInternal {

@@ -989,6 +989,7 @@ class UserInfo final : public ::google::protobuf::MessageLite
     kNpIdFieldNumber = 1,
     kOnlineNameFieldNumber = 2,
     kAvatarUrlFieldNumber = 3,
+    kPlatformTypeFieldNumber = 4,
   };
   // string npId = 1;
   void clear_npid() ;
@@ -1035,11 +1036,21 @@ class UserInfo final : public ::google::protobuf::MessageLite
   ::std::string* PROTOBUF_NONNULL _internal_mutable_avatarurl();
 
   public:
+  // uint32 platformType = 4;
+  void clear_platformtype() ;
+  ::uint32_t platformtype() const;
+  void set_platformtype(::uint32_t value);
+
+  private:
+  ::uint32_t _internal_platformtype() const;
+  void _internal_set_platformtype(::uint32_t value);
+
+  public:
   // @@protoc_insertion_point(class_scope:np2_structs.UserInfo)
  private:
   class _Internal;
   friend class ::google::protobuf::internal::TcParser;
-  static const ::google::protobuf::internal::TcParseTable<2, 3,
+  static const ::google::protobuf::internal::TcParseTable<2, 4,
                                    0, 52,
                                    2>
       _table_;
@@ -1064,6 +1075,7 @@ class UserInfo final : public ::google::protobuf::MessageLite
     ::google::protobuf::internal::ArenaStringPtr npid_;
     ::google::protobuf::internal::ArenaStringPtr onlinename_;
     ::google::protobuf::internal::ArenaStringPtr avatarurl_;
+    ::uint32_t platformtype_;
     PROTOBUF_TSAN_DECLARE_MEMBER
   };
   union { Impl_ _impl_; };
@@ -27170,6 +27182,31 @@ inline void UserInfo::set_allocated_avatarurl(::std::string* PROTOBUF_NULLABLE v
     _impl_.avatarurl_.Set("", GetArena());
   }
   // @@protoc_insertion_point(field_set_allocated:np2_structs.UserInfo.avatarUrl)
+}
+
+// uint32 platformType = 4;
+inline void UserInfo::clear_platformtype() {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.platformtype_ = 0u;
+  ClearHasBit(_impl_._has_bits_[0],
+                  0x00000008U);
+}
+inline ::uint32_t UserInfo::platformtype() const {
+  // @@protoc_insertion_point(field_get:np2_structs.UserInfo.platformType)
+  return _internal_platformtype();
+}
+inline void UserInfo::set_platformtype(::uint32_t value) {
+  _internal_set_platformtype(value);
+  SetHasBit(_impl_._has_bits_[0], 0x00000008U);
+  // @@protoc_insertion_point(field_set:np2_structs.UserInfo.platformType)
+}
+inline ::uint32_t UserInfo::_internal_platformtype() const {
+  ::google::protobuf::internal::TSanRead(&_impl_);
+  return _impl_.platformtype_;
+}
+inline void UserInfo::_internal_set_platformtype(::uint32_t value) {
+  ::google::protobuf::internal::TSanWrite(&_impl_);
+  _impl_.platformtype_ = value;
 }
 
 // -------------------------------------------------------------------

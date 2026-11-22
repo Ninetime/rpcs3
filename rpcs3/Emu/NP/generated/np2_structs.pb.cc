@@ -84,7 +84,8 @@ inline constexpr UserInfo::Impl_::Impl_(
             ::_pbi::ConstantInitialized()),
         avatarurl_(
             &::google::protobuf::internal::fixed_address_empty_string,
-            ::_pbi::ConstantInitialized()) {}
+            ::_pbi::ConstantInitialized()),
+        platformtype_{0u} {}
 
 template <typename>
 PROTOBUF_CONSTEXPR UserInfo::UserInfo(::_pbi::ConstantInitialized)
@@ -6683,6 +6684,7 @@ UserInfo::UserInfo(
   _internal_metadata_.MergeFrom<::std::string>(
       from._internal_metadata_);
   new (&_impl_) Impl_(internal_visibility(), arena, from._impl_, from);
+  _impl_.platformtype_ = from._impl_.platformtype_;
 
   // @@protoc_insertion_point(copy_constructor:np2_structs.UserInfo)
 }
@@ -6696,6 +6698,7 @@ PROTOBUF_NDEBUG_INLINE UserInfo::Impl_::Impl_(
 
 inline void UserInfo::SharedCtor(::_pb::Arena* PROTOBUF_NULLABLE arena) {
   new (&_impl_) Impl_(internal_visibility(), arena);
+  _impl_.platformtype_ = {};
 }
 UserInfo::~UserInfo() {
   // @@protoc_insertion_point(destructor:np2_structs.UserInfo)
@@ -6754,16 +6757,16 @@ UserInfo::GetClassData() const {
   return UserInfo_class_data_.base();
 }
 PROTOBUF_CONSTINIT PROTOBUF_ATTRIBUTE_INIT_PRIORITY1
-const ::_pbi::TcParseTable<2, 3, 0, 52, 2>
+const ::_pbi::TcParseTable<2, 4, 0, 52, 2>
 UserInfo::_table_ = {
   {
     PROTOBUF_FIELD_OFFSET(UserInfo, _impl_._has_bits_),
     0, // no _extensions_
-    3, 24,  // max_field_number, fast_idx_mask
+    4, 24,  // max_field_number, fast_idx_mask
     offsetof(decltype(_table_), field_lookup_table),
-    4294967288,  // skipmap
+    4294967280,  // skipmap
     offsetof(decltype(_table_), field_entries),
-    3,  // num_field_entries
+    4,  // num_field_entries
     0,  // num_aux_entries
     offsetof(decltype(_table_), field_names),  // no aux_entries
     UserInfo_class_data_.base(),
@@ -6773,7 +6776,10 @@ UserInfo::_table_ = {
     ::_pbi::TcParser::GetTable<::np2_structs::UserInfo>(),  // to_prefetch
     #endif  // PROTOBUF_PREFETCH_PARSE_TABLE
   }, {{
-    {::_pbi::TcParser::MiniParse, {}},
+    // uint32 platformType = 4;
+    {::_pbi::TcParser::FastV32S1,
+     {32, 3, 0,
+      PROTOBUF_FIELD_OFFSET(UserInfo, _impl_.platformtype_)}},
     // string npId = 1;
     {::_pbi::TcParser::FastUS1,
      {10, 0, 0,
@@ -6795,6 +6801,8 @@ UserInfo::_table_ = {
     {PROTOBUF_FIELD_OFFSET(UserInfo, _impl_.onlinename_), _Internal::kHasBitsOffset + 1, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
     // string avatarUrl = 3;
     {PROTOBUF_FIELD_OFFSET(UserInfo, _impl_.avatarurl_), _Internal::kHasBitsOffset + 2, 0, (0 | ::_fl::kFcOptional | ::_fl::kUtf8String | ::_fl::kRepAString)},
+    // uint32 platformType = 4;
+    {PROTOBUF_FIELD_OFFSET(UserInfo, _impl_.platformtype_), _Internal::kHasBitsOffset + 3, 0, (0 | ::_fl::kFcOptional | ::_fl::kUInt32)},
   }},
   // no aux_entries
   {{
@@ -6824,6 +6832,7 @@ PROTOBUF_NOINLINE void UserInfo::Clear() {
       _impl_.avatarurl_.ClearNonDefaultToEmpty();
     }
   }
+  _impl_.platformtype_ = 0u;
   _impl_._has_bits_.Clear();
   _internal_metadata_.Clear<::std::string>();
 }
@@ -6877,6 +6886,15 @@ PROTOBUF_NOINLINE void UserInfo::Clear() {
     }
   }
 
+  // uint32 platformType = 4;
+  if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+    if (this_._internal_platformtype() != 0) {
+      target = stream->EnsureSpace(target);
+      target = ::_pbi::WireFormatLite::WriteUInt32ToArray(
+          4, this_._internal_platformtype(), target);
+    }
+  }
+
   if (ABSL_PREDICT_FALSE(this_._internal_metadata_.have_unknown_fields())) {
     target = stream->WriteRaw(
         this_._internal_metadata_.unknown_fields<::std::string>(::google::protobuf::internal::GetEmptyString).data(),
@@ -6902,7 +6920,7 @@ PROTOBUF_NOINLINE void UserInfo::Clear() {
 
   ::_pbi::Prefetch5LinesFrom7Lines(&this_);
   cached_has_bits = this_._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     // string npId = 1;
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!this_._internal_npid().empty()) {
@@ -6922,6 +6940,13 @@ PROTOBUF_NOINLINE void UserInfo::Clear() {
       if (!this_._internal_avatarurl().empty()) {
         total_size += 1 + ::google::protobuf::internal::WireFormatLite::StringSize(
                                         this_._internal_avatarurl());
+      }
+    }
+    // uint32 platformType = 4;
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (this_._internal_platformtype() != 0) {
+        total_size += ::_pbi::WireFormatLite::UInt32SizePlusOne(
+            this_._internal_platformtype());
       }
     }
   }
@@ -6946,7 +6971,7 @@ void UserInfo::MergeImpl(::google::protobuf::MessageLite& to_msg,
   (void)cached_has_bits;
 
   cached_has_bits = from._impl_._has_bits_[0];
-  if (BatchCheckHasBit(cached_has_bits, 0x00000007U)) {
+  if (BatchCheckHasBit(cached_has_bits, 0x0000000fU)) {
     if (CheckHasBit(cached_has_bits, 0x00000001U)) {
       if (!from._internal_npid().empty()) {
         _this->_internal_set_npid(from._internal_npid());
@@ -6974,6 +6999,11 @@ void UserInfo::MergeImpl(::google::protobuf::MessageLite& to_msg,
         }
       }
     }
+    if (CheckHasBit(cached_has_bits, 0x00000008U)) {
+      if (from._internal_platformtype() != 0) {
+        _this->_impl_.platformtype_ = from._impl_.platformtype_;
+      }
+    }
   }
   _this->_impl_._has_bits_[0] |= cached_has_bits;
   _this->_internal_metadata_.MergeFrom<::std::string>(
@@ -6997,6 +7027,7 @@ void UserInfo::InternalSwap(UserInfo* PROTOBUF_RESTRICT PROTOBUF_NONNULL other) 
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.npid_, &other->_impl_.npid_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.onlinename_, &other->_impl_.onlinename_, arena);
   ::_pbi::ArenaStringPtr::InternalSwap(&_impl_.avatarurl_, &other->_impl_.avatarurl_, arena);
+  swap(_impl_.platformtype_, other->_impl_.platformtype_);
 }
 
 // ===================================================================

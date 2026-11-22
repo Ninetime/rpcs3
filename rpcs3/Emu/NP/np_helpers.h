@@ -13,6 +13,8 @@ namespace np
 	std::optional<SceNpCommunicationId> string_to_communication_id(std::string_view str);
 
 	void string_to_npid(std::string_view str, SceNpId& npid);
+	// Platform part of SceNpId.opt, as written by sceNpUtilSetPlatformType
+	void set_npid_platform(SceNpId& npid, u32 platform_type);
 	std::string npid_to_string(const SceNpId& npid);
 	void string_to_online_name(std::string_view str, SceNpOnlineName& online_name);
 	void string_to_avatar_url(std::string_view str, SceNpAvatarUrl& avatar_url);

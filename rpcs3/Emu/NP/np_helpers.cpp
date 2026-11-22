@@ -87,7 +87,20 @@ namespace np
 	{
 		memset(&npid, 0, sizeof(npid));
 		strcpy_trunc(npid.handle.data, str);
-		// npid->reserved[0] = 1;
+		// NP IDs issued by the NP server are marked valid. PS Vita games reject the ones that are not
+		// (sceNpCmpNpId returns INVALID_NP_ID), e.g. when PS3 data reaches them in cross-play.
+		npid.reserved[0] = 1;
+	}
+
+	void set_npid_platform(SceNpId& npid, u32 platform_type)
+	{
+		switch (platform_type)
+		{
+		case SCE_NP_PLATFORM_TYPE_PS3: npid.unk1[1] = "ps3\0"_u32; break;
+		case SCE_NP_PLATFORM_TYPE_VITA: npid.unk1[1] = "psp2"_u32; break;
+		case SCE_NP_PLATFORM_TYPE_PS4: npid.unk1[1] = "ps4\0"_u32; break;
+		default: npid.unk1[1] = 0; break;
+		}
 	}
 
 	std::string npid_to_string(const SceNpId& npid)

@@ -1045,6 +1045,22 @@ void lv2_socket_p2ps::close()
 		return;
 	}
 
+	// Tell the peer that the stream is closed, like closing a TCP socket does, so that it doesn't wait for its retries to run out
+	if (status == p2ps_stream_status::stream_connected && op_addr && native_socket)
+	{
+		p2ps_encapsulated_tcp send_hdr;
+		send_hdr.src_port = vport;
+		send_hdr.dst_port = op_vport;
+		send_hdr.flags    = p2ps_tcp_flags::FIN;
+		send_hdr.seq      = cur_seq;
+
+		::sockaddr_in name{};
+		name.sin_family      = AF_INET;
+		name.sin_addr.s_addr = op_addr;
+		name.sin_port        = std::bit_cast<u16, be_t<u16>>(op_port);
+		send_u2s_packet(generate_u2s_packet(send_hdr, nullptr, 0), &name, 0, false);
+	}
+
 	if (g_fxo->is_init<p2p_context>())
 	{
 		auto& nc = g_fxo->get<p2p_context>();

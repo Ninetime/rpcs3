@@ -1,6 +1,7 @@
 #include "stdafx.h"
 #include "Emu/Cell/lv2/sys_process.h"
 #include "pb_helpers.h"
+#include "np_helpers.h"
 
 LOG_CHANNEL(rpcn_log, "rpcn");
 
@@ -80,11 +81,19 @@ namespace np
 		}
 	}
 
+	// NP ID of another user as the NP server gives it: valid, with the platform of the user's console
+	static void UserInfo_to_SceNpId(const np2_structs::UserInfo& user, SceNpId& npid)
+	{
+		std::memcpy(npid.handle.data, user.npid().c_str(), std::min<usz>(16, user.npid().size()));
+		npid.reserved[0] = 1;
+		set_npid_platform(npid, user.platformtype());
+	}
+
 	void UserInfo_to_SceNpUserInfo(const np2_structs::UserInfo& user, SceNpUserInfo* user_info)
 	{
 		if (!user.npid().empty())
 		{
-			std::memcpy(user_info->userId.handle.data, user.npid().c_str(), std::min<usz>(16, user.npid().size()));
+			UserInfo_to_SceNpId(user, user_info->userId);
 		}
 
 		if (!user.onlinename().empty())
@@ -101,7 +110,7 @@ namespace np
 	void UserInfo_to_SceNpUserInfo2(event_data& edata, const np2_structs::UserInfo& user, SceNpUserInfo2* user_info, bool include_onlinename, bool include_avatarurl)
 	{
 		if (!user.npid().empty())
-			std::memcpy(user_info->npId.handle.data, user.npid().c_str(), std::min<usz>(16, user.npid().size()));
+			UserInfo_to_SceNpId(user, user_info->npId);
 
 		if (include_onlinename && !user.onlinename().empty())
 		{
