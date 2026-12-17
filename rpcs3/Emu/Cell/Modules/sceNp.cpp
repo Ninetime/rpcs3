@@ -7198,8 +7198,9 @@ error_code sceNpSignalingGetLocalNetInfo(u32 ctx_id, vm::ptr<SceNpSignalingNetIn
 		return SCE_NP_SIGNALING_ERROR_INVALID_ARGUMENT;
 	}
 
-	info->local_addr  = nph.get_local_ip_addr();
-	info->mapped_addr = nph.get_public_ip_addr();
+	// in_addr: the addresses are in network byte order and must be copied as raw bytes
+	info->local_addr  = std::bit_cast<be_t<u32>>(nph.get_local_ip_addr());
+	info->mapped_addr = std::bit_cast<be_t<u32>>(nph.get_public_ip_addr());
 
 	// Pure speculation below
 	info->nat_status    = SCE_NP_SIGNALING_NETINFO_NAT_STATUS_TYPE2;

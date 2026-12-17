@@ -831,6 +831,39 @@ namespace np
 
 	void np_handler::reply_req_sign_infos(u32 req_id, rpcn::ErrorType error, vec_stream& reply)
 	{
+		{
+			std::optional<u32> netinfo_req_id;
+			{
+				std::lock_guard lock(mutex_peer_netinfo);
+				if (auto it = pending_peer_netinfo_rpcn_requests.find(req_id); it != pending_peer_netinfo_rpcn_requests.end())
+				{
+					netinfo_req_id = it->second;
+					pending_peer_netinfo_rpcn_requests.erase(it);
+				}
+			}
+
+			if (netinfo_req_id)
+			{
+				if (error != rpcn::ErrorType::NoError)
+				{
+					rpcn_log.error("GetPeerNetInfo(reqId=%d): signaling information request failed: %s", *netinfo_req_id, error);
+					return;
+				}
+
+				const auto resp = reply.get_protobuf<np2_structs::SignalingAddr>();
+				if (reply.is_error() || resp->ip().empty())
+				{
+					rpcn_log.error("GetPeerNetInfo(reqId=%d): malformed reply to RequestSignalingInfos", *netinfo_req_id);
+					return;
+				}
+
+				// RPCN only knows the address the peer is reachable at, so it is used for both the local and mapped address
+				const u32 addr = register_ip(resp->ip());
+				complete_peer_netinfo(*netinfo_req_id, addr, addr, SCE_NP_SIGNALING_NETINFO_NAT_STATUS_TYPE2);
+				return;
+			}
+		}
+
 		u32 conn_id;
 		{
 			std::lock_guard lock(mutex_pending_sign_infos_requests);
@@ -855,6 +888,148 @@ namespace np
 
 		auto& sigh = g_fxo->get<named_thread<signaling_handler>>();
 		sigh.start_sig(conn_id, addr, resp->port().value());
+	}
+
+	error_code np_handler::get_peer_netinfo(SceNpMatching2ContextId ctx_id, SceNpMatching2RoomId room_id, SceNpMatching2RoomMemberId member_id, u32& assigned_req_id)
+	{
+		if (!get_match2_context(ctx_id))
+		{
+			return SCE_NP_SIGNALING_ERROR_CTX_NOT_FOUND;
+		}
+
+		auto [res, npid] = local_get_npid(room_id, member_id);
+		if (res)
+		{
+			return res;
+		}
+
+		const bool is_self = is_same_npid(get_npid(), *npid);
+
+		u32 netinfo_req_id;
+		{
+			std::lock_guard lock(mutex_peer_netinfo);
+
+			do
+			{
+				netinfo_req_id = ++peer_netinfo_req_counter;
+			} while (netinfo_req_id == 0 || peer_netinfo_requests.contains(netinfo_req_id));
+
+			peer_netinfo_requests[netinfo_req_id] = peer_netinfo_request{.ctx_id = ctx_id, .room_id = room_id, .member_id = member_id};
+		}
+
+		assigned_req_id = netinfo_req_id;
+
+		if (is_self)
+		{
+			complete_peer_netinfo(netinfo_req_id, get_local_ip_addr(), get_public_ip_addr(), SCE_NP_SIGNALING_NETINFO_NAT_STATUS_TYPE2);
+			return CELL_OK;
+		}
+
+		const u32 rpcn_req_id = get_req_id(REQUEST_ID_HIGH::MISC);
+		{
+			std::lock_guard lock(mutex_peer_netinfo);
+			pending_peer_netinfo_rpcn_requests[rpcn_req_id] = netinfo_req_id;
+		}
+
+		if (!get_rpcn()->req_sign_infos(rpcn_req_id, np::npid_to_string(*npid)))
+		{
+			rpcn_log.error("Disconnecting from RPCN!");
+			is_psn_active = false;
+		}
+
+		return CELL_OK;
+	}
+
+	void np_handler::complete_peer_netinfo(u32 netinfo_req_id, u32 local_addr, u32 mapped_addr, u32 nat_status)
+	{
+		SceNpMatching2ContextId ctx_id;
+		SceNpMatching2RoomId room_id;
+		SceNpMatching2RoomMemberId member_id;
+		{
+			std::lock_guard lock(mutex_peer_netinfo);
+
+			auto it = peer_netinfo_requests.find(netinfo_req_id);
+			if (it == peer_netinfo_requests.end())
+			{
+				// Cancelled in the meantime
+				return;
+			}
+
+			auto& req       = it->second;
+			req.completed   = true;
+			req.local_addr  = local_addr;
+			req.mapped_addr = mapped_addr;
+			req.nat_status  = nat_status;
+
+			ctx_id    = req.ctx_id;
+			room_id   = req.room_id;
+			member_id = req.member_id;
+		}
+
+		const auto ctx = get_match2_context(ctx_id);
+		if (!ctx || !ctx->signaling_cb)
+		{
+			return;
+		}
+
+		sysutil_register_cb([sig2_cb = ctx->signaling_cb, ctx_id, room_id, member_id, sig2_cb_arg = ctx->signaling_cb_arg](ppu_thread& cb_ppu) -> s32
+			{
+				sig2_cb(cb_ppu, ctx_id, room_id, member_id, SCE_NP_MATCHING2_SIGNALING_EVENT_NetInfoResult, 0, sig2_cb_arg);
+				return 0;
+			});
+
+		rpcn_log.notice("Called sig2 CB: NetInfoResult (ctx_id: %d, room_id: %d, member_id: %d, req_id: %d)", ctx_id, room_id, member_id, netinfo_req_id);
+	}
+
+	error_code np_handler::get_peer_netinfo_result(SceNpMatching2ContextId ctx_id, u32 req_id, SceNpMatching2SignalingNetInfo& netinfo)
+	{
+		if (!get_match2_context(ctx_id))
+		{
+			return SCE_NP_SIGNALING_ERROR_CTX_NOT_FOUND;
+		}
+
+		std::lock_guard lock(mutex_peer_netinfo);
+
+		auto it = peer_netinfo_requests.find(req_id);
+		if (it == peer_netinfo_requests.end() || it->second.ctx_id != ctx_id || !it->second.completed)
+		{
+			return SCE_NP_SIGNALING_ERROR_RESULT_NOT_FOUND;
+		}
+
+		const auto req = it->second;
+		peer_netinfo_requests.erase(it);
+
+		if (netinfo.size != sizeof(SceNpMatching2SignalingNetInfo))
+		{
+			return SCE_NP_MATCHING2_ERROR_INVALID_ARGUMENT;
+		}
+
+		// Addresses are kept in network byte order (in_addr), the firmware copies them as raw bytes
+		netinfo.localAddr  = std::bit_cast<be_t<u32>>(req.local_addr);
+		netinfo.mappedAddr = std::bit_cast<be_t<u32>>(req.mapped_addr);
+		netinfo.natStatus  = req.nat_status;
+
+		return CELL_OK;
+	}
+
+	error_code np_handler::cancel_peer_netinfo(SceNpMatching2ContextId ctx_id, u32 req_id)
+	{
+		if (!get_match2_context(ctx_id))
+		{
+			return SCE_NP_SIGNALING_ERROR_CTX_NOT_FOUND;
+		}
+
+		std::lock_guard lock(mutex_peer_netinfo);
+
+		auto it = peer_netinfo_requests.find(req_id);
+		if (it == peer_netinfo_requests.end() || it->second.ctx_id != ctx_id)
+		{
+			return SCE_NP_SIGNALING_ERROR_REQ_NOT_FOUND;
+		}
+
+		// A pending RPCN request that comes back later is ignored by complete_peer_netinfo
+		peer_netinfo_requests.erase(it);
+		return CELL_OK;
 	}
 
 	u32 np_handler::get_lobby_info_list(SceNpMatching2ContextId ctx_id, vm::cptr<SceNpMatching2RequestOptParam> optParam, const SceNpMatching2GetLobbyInfoListRequest* req)

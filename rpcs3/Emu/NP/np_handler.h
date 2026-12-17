@@ -283,6 +283,11 @@ namespace np
 		// For signaling
 		void req_sign_infos(std::string_view npid, u32 conn_id);
 
+		// For Peer Net Info
+		error_code get_peer_netinfo(SceNpMatching2ContextId ctx_id, SceNpMatching2RoomId room_id, SceNpMatching2RoomMemberId member_id, u32& assigned_req_id);
+		error_code get_peer_netinfo_result(SceNpMatching2ContextId ctx_id, u32 req_id, SceNpMatching2SignalingNetInfo& netinfo);
+		error_code cancel_peer_netinfo(SceNpMatching2ContextId ctx_id, u32 req_id);
+
 		// For UPNP
 		void upnp_add_port_mapping(u16 internal_port, std::string_view protocol);
 		void upnp_remove_port_mapping(u16 internal_port, std::string_view protocol);
@@ -430,6 +435,24 @@ namespace np
 		std::unordered_map<u32, callback_info> pending_requests;
 		shared_mutex mutex_pending_sign_infos_requests;
 		std::unordered_map<u32, u32> pending_sign_infos_requests;
+
+		struct peer_netinfo_request
+		{
+			SceNpMatching2ContextId ctx_id = 0;
+			SceNpMatching2RoomId room_id = 0;
+			SceNpMatching2RoomMemberId member_id = 0;
+			bool completed = false;
+			u32 local_addr = 0;
+			u32 mapped_addr = 0;
+			u32 nat_status = 0;
+		};
+
+		void complete_peer_netinfo(u32 netinfo_req_id, u32 local_addr, u32 mapped_addr, u32 nat_status);
+
+		shared_mutex mutex_peer_netinfo;
+		u32 peer_netinfo_req_counter = 0;
+		std::unordered_map<u32, peer_netinfo_request> peer_netinfo_requests; // netinfo req_id -> request
+		std::unordered_map<u32, u32> pending_peer_netinfo_rpcn_requests;      // rpcn req_id -> netinfo req_id
 
 		shared_mutex mutex_queue_basic_events;
 		std::queue<basic_event> queue_basic_events;
